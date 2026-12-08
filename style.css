@@ -1337,3 +1337,61 @@ footer {
     .nav-links { gap: 14px; }
     .nav-links a { font-size: 0.74rem; }
 }
+
+/* ============================================================
+   GUERRA AO VIVO — clãs na Liga quando o principal está fora
+   ============================================================ */
+.liga-linhas {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 4px;
+    text-align: left;
+}
+
+.liga-linha {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.06);
+    border-left: 3px solid rgba(255, 255, 255, 0.2);
+}
+
+.liga-linha-ativa { border-left-color: var(--primary); }
+.liga-linha-vitoria { border-left-color: var(--color-success); }
+.liga-linha-derrota { border-left-color: var(--color-danger); }
+.liga-linha-empate { border-left-color: var(--accent); }
+
+.liga-linha-cla strong {
+    display: block;
+    font-size: 0.95rem;
+}
+
+.liga-linha-cla small,
+.liga-linha-status {
+    font-size: 0.75rem;
+    opacity: 0.75;
+}
+
+.liga-linha-info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+}
+
+.liga-linha-placar { font-size: 0.9rem; }
+
+.liga-linha-ativa .liga-linha-status {
+    color: var(--primary);
+    opacity: 1;
+    font-weight: 600;
+}
+
+@media (max-width: 480px) {
+    .liga-linha { flex-direction: column; align-items: flex-start; gap: 4px; }
+    .liga-linha-info { align-items: flex-start; text-align: left; }
+}

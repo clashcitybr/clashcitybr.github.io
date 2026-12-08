@@ -466,6 +466,76 @@ document.querySelectorAll('.nav-links a').forEach(link => {
 
         let guerraJaCarregouUmaVez = false;
 
+        // ------------------------------------------------------------
+        // LIGA DOS OUTROS CLÃS: durante a CWL o principal costuma ficar
+        // de fora. Aí mostramos, numa linha cada, os clãs que estão na Liga.
+        // ------------------------------------------------------------
+        const CLAS_NA_LIGA = ['cla2', 'cla3', 'parceiro'];
+
+        async function buscarLigaDoCla(cla) {
+            const r = await fetch(`${API_URL}/liga/guerras/${cla}`, {
+                headers: { 'ngrok-skip-browser-warning': 'true' }
+            });
+            if (!r.ok) throw new Error(`liga ${cla}: ${r.status}`);
+            return r.json();
+        }
+
+        function linhaLigaHTML(liga) {
+            const rodadas = liga.rodadas || [];
+            const atual = rodadas.find(r => r.estado === 'inWar')
+                || rodadas.find(r => r.estado === 'preparation')
+                || [...rodadas].reverse().find(r => r.estado === 'warEnded');
+            const posicao = (liga.classificacao || []).find(c => c.nosso)?.posicao;
+            const nome = escHTML(liga.clan?.nome || 'Clã');
+            const placar = r => `<span class="liga-linha-placar"><strong>${r.nos.estrelas}★</strong> x <strong>${r.adversario.estrelas}★</strong> ${escHTML(r.adversario.nome)}</span>`;
+
+            let info = '';
+            let classe = '';
+            if (liga.estado === 'ended') {
+                info = `<span class="liga-linha-status">Liga encerrada</span>`;
+            } else if (atual?.estado === 'inWar') {
+                classe = 'liga-linha-ativa';
+                info = `${placar(atual)}<span class="liga-linha-status">Faltam ${formatarTempoRestante(parseDataCoC(atual.fim))}</span>`;
+            } else if (atual?.estado === 'preparation') {
+                info = `<span class="liga-linha-placar">vs ${escHTML(atual.adversario.nome)}</span>
+                        <span class="liga-linha-status">Começa em ${formatarTempoRestante(parseDataCoC(atual.inicio))}</span>`;
+            } else if (atual?.estado === 'warEnded') {
+                const txt = { vitoria: 'Vitória', derrota: 'Derrota', empate: 'Empate' }[atual.resultado] || '';
+                classe = atual.resultado ? `liga-linha-${atual.resultado}` : '';
+                info = `${placar(atual)}<span class="liga-linha-status">${txt}</span>`;
+            } else {
+                info = `<span class="liga-linha-status">Aguardando a rodada</span>`;
+            }
+
+            const rodada = atual?.rodada ? `Rodada ${atual.rodada}/${liga.totalRodadas}` : '';
+            const sub = [rodada, posicao ? `${posicao}º no grupo` : ''].filter(Boolean).join(' · ');
+
+            return `
+                <div class="liga-linha ${classe}">
+                    <div class="liga-linha-cla">
+                        <strong>${nome}</strong>
+                        <small>${sub}</small>
+                    </div>
+                    <div class="liga-linha-info">${info}</div>
+                </div>`;
+        }
+
+        // Devolve o HTML do card, ou null se nenhum clã está na Liga
+        async function montarCardLigaDosOutros() {
+            const resultados = await Promise.allSettled(CLAS_NA_LIGA.map(buscarLigaDoCla));
+            const naLiga = resultados
+                .filter(r => r.status === 'fulfilled' && r.value?.emLiga)
+                .map(r => r.value);
+            if (naLiga.length === 0) return null;
+
+            return `
+                <div class="guerra-card guerra-liga-outros">
+                    <span class="guerra-badge">${ic('premio')} LIGA DE CLÃS</span>
+                    <div class="liga-linhas">${naLiga.map(linhaLigaHTML).join('')}</div>
+                    <a class="guerra-liga-link" href="https://clashcitybr.github.io/liga/#guerras-liga">Ver a Liga →</a>
+                </div>`;
+        }
+
         async function carregarGuerraAoVivo() {
             const container = document.getElementById('guerra-container');
             try {
@@ -493,6 +563,9 @@ document.querySelectorAll('.nav-links a').forEach(link => {
                     : '';
 
                 if (guerra.state === 'notInWar') {
+                    // O principal está fora, mas outros clãs podem estar na Liga (CWL)
+                    const cardLiga = await montarCardLigaDosOutros();
+                    if (cardLiga) { container.innerHTML = cardLiga; return; }
                     container.innerHTML = `
                         <div class="guerra-card guerra-neutra">
                             <span class="guerra-badge">${ic('dormindo')} SEM GUERRA</span>
